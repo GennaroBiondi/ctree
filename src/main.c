@@ -12,11 +12,7 @@ int flags = 0;
 #define GET_ALL_FLAG flags & (1 << 0)
 #define GET_INFO_FLAG flags & (1 << 1)
 
-void indent(const size_t n) {
-    for (size_t i = 0; i < n; ++i) {
-        printf(" ");
-    }
-}
+void indent(const int n) { printf("%*s", n, ""); }
 
 int is_valid_file(struct dirent *entry) {
     return strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0;
@@ -30,6 +26,20 @@ DIR *get_dir(const char *path) {
         return NULL;
 
     return dir;
+}
+
+int is_dir(struct dirent *entry, const char *path, char *child,
+           size_t buf_size) {
+    if (entry->d_type == DT_UNKNOWN) {
+        // We need the stat call
+
+        snprintf(child, buf_size, "%s/%s", path, entry->d_name);
+
+        struct stat st;
+        return stat(child, &st) == 0 && S_ISDIR(st.st_mode);
+    } else {
+        return entry->d_type == DT_DIR;
+    }
 }
 
 int walk_dir(const char *path, int depth) {
@@ -46,20 +56,16 @@ int walk_dir(const char *path, int depth) {
         if (is_hidden_file(entry) && ~GET_ALL_FLAG)
             continue;
 
-        char child[1024];
-        snprintf(child, sizeof(child), "%s/%s", path, entry->d_name);
-
-        struct stat st;
-        int is_dir = stat(child, &st) == 0 && S_ISDIR(st.st_mode);
-
         indent(depth);
-        if (GET_INFO_FLAG) {
-            printf("├ %s\t\t%zu\n", entry->d_name, st.st_size);
-        } else {
-            printf("├ %s\n", entry->d_name);
-        }
+        // if (GET_INFO_FLAG) {
+        //     printf("├ %s\t\t%zu\n", entry->d_name, st.st_size);
+        // } else {
+        printf("├ %s\n", entry->d_name);
+        // }
 
-        if (is_dir) {
+        char child[1024];
+        if (is_dir(entry, path, child, 1024)) {
+            closedir(dir);
             walk_dir(child, depth + 2);
         }
     }
