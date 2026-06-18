@@ -27,3 +27,5 @@ Clean
 -----
 
     make clean
+
+## Note: This program is no longer maintained, Please use the [Rust Version](https://github.com/GennaroBiondi/forst) instead
